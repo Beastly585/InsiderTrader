@@ -321,43 +321,43 @@ const workerHandler = {
     //   'market'  weekdays 9am to 4:30pm Eastern
     //   'day'     weekdays 7am to 9pm Eastern (the old default)
     //   'always'  around the clock
-    if (event.cron === '*/4 * * * *') {
-      if (shouldKeepWarm(env, new Date(event.scheduledTime || Date.now()))) {
-        try {
-          await neonFetch(env, 'SELECT 1');
-        } catch (e) {
-          console.error('[Scheduled] keep-alive ping failed:', e.message);
-        }
-      }
-      // Start the GitHub ingest runs. GitHub's own scheduler dropped or
-      // delayed them by hours; this cron fires on time.
-      try {
-        const started = await dispatchScheduled(env, new Date(event.scheduledTime || Date.now()));
-        if (started) console.log('[Scheduled] dispatched:', started);
-      } catch (e) {
-        console.error('[Scheduled] dispatch failed:', e.message);
-      }
-      // Dead-man's switch: once a day, at the first tick after 2pm ET, check
-      // that Form 4, House and Senate data are all still arriving.
-      try {
-        const t = new Date(event.scheduledTime || Date.now());
-        const et = new Date(t.toLocaleString('en-US', { timeZone: 'America/New_York' }));
-        if (et.getHours() === 14 && et.getMinutes() < 4) await checkIngestionHealth(env, t);
-      } catch (e) {
-        console.error('[Scheduled] ingestion health check threw:', String(e), e?.stack?.slice(0, 500));
-      }
-      // Fill in at most one missing/stale saved leaderboard, once an hour
-      // (not every 4 minutes: the 6am cron rebuilds all of them, and if a
-      // save ever failed this would rerun a heavy query, and keep the
-      // database awake, every tick around the clock).
-      if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 4) try {
-        const built = await ensureLeaderboards(env, neonFetch, sqlVal);
-        if (built) console.log('[Scheduled] leaderboard built:', built);
-      } catch (e) {
-        console.error('[Scheduled] leaderboard ensure failed:', e.message);
-      }
-      return;
-    }
+    // if (event.cron === '*/4 * * * *') {
+    //   if (shouldKeepWarm(env, new Date(event.scheduledTime || Date.now()))) {
+    //     try {
+    //       await neonFetch(env, 'SELECT 1');
+    //     } catch (e) {
+    //       console.error('[Scheduled] keep-alive ping failed:', e.message);
+    //     }
+    //   }
+    //   // Start the GitHub ingest runs. GitHub's own scheduler dropped or
+    //   // delayed them by hours; this cron fires on time.
+    //   try {
+    //     const started = await dispatchScheduled(env, new Date(event.scheduledTime || Date.now()));
+    //     if (started) console.log('[Scheduled] dispatched:', started);
+    //   } catch (e) {
+    //     console.error('[Scheduled] dispatch failed:', e.message);
+    //   }
+    //   // Dead-man's switch: once a day, at the first tick after 2pm ET, check
+    //   // that Form 4, House and Senate data are all still arriving.
+    //   try {
+    //     const t = new Date(event.scheduledTime || Date.now());
+    //     const et = new Date(t.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+    //     if (et.getHours() === 14 && et.getMinutes() < 4) await checkIngestionHealth(env, t);
+    //   } catch (e) {
+    //     console.error('[Scheduled] ingestion health check threw:', String(e), e?.stack?.slice(0, 500));
+    //   }
+    //   // Fill in at most one missing/stale saved leaderboard, once an hour
+    //   // (not every 4 minutes: the 6am cron rebuilds all of them, and if a
+    //   // save ever failed this would rerun a heavy query, and keep the
+    //   // database awake, every tick around the clock).
+    //   if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 4) try {
+    //     const built = await ensureLeaderboards(env, neonFetch, sqlVal);
+    //     if (built) console.log('[Scheduled] leaderboard built:', built);
+    //   } catch (e) {
+    //     console.error('[Scheduled] leaderboard ensure failed:', e.message);
+    //   }
+    //   return;
+    // }
 
     // Daily 6am cron — snapshot, CSV, health check
     console.log('[Scheduled] tick start');
