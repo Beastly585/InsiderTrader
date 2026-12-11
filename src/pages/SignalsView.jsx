@@ -101,17 +101,6 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
   const screens = Math.max(1, Math.ceil(all.length / ROWS));
   const side = f.side === 'sell' ? 'sell' : 'buy';
 
-  const Th = ({ k, children, right }) => {
-    const on = f.ssort === k;
-    if (!signedIn) return <th className={right ? 'sx-r' : ''}>{children}</th>;
-    return (
-      <th className={right ? 'sx-r' : ''} aria-sort={on ? 'descending' : 'none'}>
-        <button type="button" className={`hx-th${on ? ' hx-th--on' : ''}`} onClick={() => set({ ssort: k })}>
-          {children}<span className="hx-th__arrow" aria-hidden="true">{on ? '↓' : '↕'}</span>
-        </button>
-      </th>
-    );
-  };
   // A row opens its stock page, unless the click was on a link or button in it.
   const open = (e, r) => { if (e.target.closest('a,button')) return; if (e.metaKey || e.ctrlKey) { window.open(stockPath(r.ticker), '_blank'); return; } go(stockPath(r.ticker)); };
 
@@ -151,61 +140,37 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
         </div></div>
       )}
 
-      {d && rows.length > 0 && (narrow ? (
-        <ul className={`hx-sigcards${loading ? ' sx-dim' : ''}`}>
+      {d && rows.length > 0 && (
+        <ul className={`hx-siglist${loading ? ' sx-dim' : ''}`}>
           {rows.map(r => (
-            <li key={r.id} className="hx-sigcard" onClick={e => open(e, r)}>
-              <div className="hx-sigcard__top">
-                <span className="hx-sigcard__stock"><StockLink ticker={r.ticker} /><span className="hx-trades__co">{r.company}</span></span>
-                {!locked && <Strength score={r.score} />}
+            <li key={r.id} className="hx-siglist__row" onClick={e => open(e, r)}>
+              <div className="hx-siglist__stock">
+                <StockLink ticker={r.ticker} />
+                <span className="hx-siglist__co">{r.company}</span>
               </div>
-              <Why r={r} locked={locked} signUp={signUp} />
-              <div className="hx-sigcard__facts">
-                <span title={peopleTip(r)}>{plural(r.n, side === 'buy' ? 'insider' : 'seller')} · {plural(r.nt, 'trade')}</span>
-                <span className={`sx-mono sx-strong ${side === 'buy' ? 'sx-up' : 'sx-down'}`}>{money(r.total)}</span>
-                <span className="sx-muted" title={dateRange(r)}>{shortDate(r.end)}</span>
-                <span className="hx-sigcard__end"><FollowButton watchlist={watchlist} kind="stock" id={r.ticker} /><span className="hx-sigrow__go" aria-hidden="true"><Icon name="chevron" size={14} /></span></span>
+              <div className="hx-siglist__body">
+                <Why r={r} locked={locked} signUp={signUp} />
+                <span className="hx-siglist__meta">
+                  <span title={peopleTip(r)}>{plural(r.n, side === 'buy' ? 'insider' : 'seller')}</span>
+                  <span className="hx-siglist__dot" aria-hidden="true">·</span>
+                  <span title={dateRange(r)}>{shortDate(r.end)}</span>
+                  {!locked && <>
+                    <span className="hx-siglist__dot" aria-hidden="true">·</span>
+                    <Strength score={r.score} />
+                  </>}
+                </span>
+              </div>
+              <div className="hx-siglist__nums">
+                <span className={`hx-siglist__amt ${side === 'buy' ? 'sx-up' : 'sx-down'}`}>{money(r.total)}</span>
+                <span className="hx-siglist__stake">{side === 'buy' ? stakeText(r.max_pct) : '—'}</span>
+              </div>
+              <div className="hx-siglist__action">
+                <FollowButton watchlist={watchlist} kind="stock" id={r.ticker} />
               </div>
             </li>
           ))}
         </ul>
-      ) : (
-        <div className={`sx-table-wrap${loading ? ' sx-dim' : ''}`}>
-          <table className="sx-table hx-sigtable">
-            <thead>
-              <tr>
-                <th>Stock</th>
-                <Th k="people" right>Insiders</Th>
-                <Th k="trades" right>Trades</Th>
-                <th>Why it's a signal</th>
-                <Th k="total" right>{side === 'buy' ? 'Bought' : 'Sold'}</Th>
-                <th className="sx-r">Stake</th>
-                <Th k="date">Latest</Th>
-                {!locked && <Th k="strength">Strength</Th>}
-                <th aria-label="Follow" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.id} className="hx-sigrow" onClick={e => open(e, r)} title={`Open ${r.ticker}`}>
-                  <td className="hx-trades__stock"><StockLink ticker={r.ticker} /><span className="hx-trades__co">{r.company}</span></td>
-                  <td className="sx-r sx-mono" title={peopleTip(r)}>{r.n}</td>
-                  <td className="sx-r sx-mono">{r.nt}</td>
-                  <td><Why r={r} locked={locked} signUp={signUp} /></td>
-                  <td className={`sx-r sx-mono sx-strong ${side === 'buy' ? 'sx-up' : 'sx-down'}`}>{money(r.total)}</td>
-                  <td className="sx-r sx-mono">{side === 'buy' ? stakeText(r.max_pct) : '—'}</td>
-                  <td className="sx-nowrap" title={dateRange(r)}>{shortDate(r.end)}</td>
-                  {!locked && <td><Strength score={r.score} /></td>}
-                  <td className="sx-r sx-nowrap">
-                    <FollowButton watchlist={watchlist} kind="stock" id={r.ticker} />
-                    <span className="hx-sigrow__go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
+      )}
 
       {signedIn && screens > 1 && (
         <nav className="hx-pager" aria-label="Pages">
