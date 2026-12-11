@@ -138,7 +138,7 @@ def email_plan(u: dict) -> str:
     return "From here you'll get " + (on[0] if len(on) == 1 else ", ".join(on[:-1]) + " and " + on[-1]) + ". Nothing else."
 
 
-def compose(u: dict, statuses: dict, backfill: bool, today: date) -> tuple[str, str]:
+def compose(u: dict, statuses: dict, backfill: bool, today: date, *, top_cluster: dict | None = None) -> tuple[str, str]:
     name = u.get("first_name")
     watch = [statuses[t] for t in sorted(set(u["tickers"])) if t in statuses]
     P = lambda html, **kw: ek.p(html, **{"size": 15, "color": ek.TEXT_2, **kw})
@@ -147,14 +147,25 @@ def compose(u: dict, statuses: dict, backfill: bool, today: date) -> tuple[str, 
     body = P(f"Hey {ek.esc(name) if name else 'there'},", margin="0 0 14px")
     body += (P("Kevin here. I built Seli, and you signed up a while back, so here's a quick hello.") if backfill
              else P("Thanks for signing up. I'm Kevin, and I built Seli."))
-    body += P("Executives, directors and members of Congress have to report when they buy or sell their own company's stock. "
-              "Seli reads every one of those filings and tells you, in plain English, when it touches a stock you care about.")
+
+    # Lead with a real trade so they see value immediately
+    if top_cluster:
+        hook = ek.esc(ii.lead_sentence(top_cluster))
+        hook_href = ek.track(ek.ticker_path(top_cluster["ticker"]), MEDIUM, "hook")
+        body += P(f"Here's something that just came across: {hook}", margin="0 0 4px")
+        body += f'<div style="margin:0 0 18px;">{ek.button("See the full filing →", hook_href)}</div>'
+        body += P("That's the kind of thing Seli picks up. Executives, directors and members of Congress have to report when they "
+                  "buy or sell their own company's stock, and Seli reads every one of those filings and tells you when it "
+                  "touches a stock you care about.")
+    else:
+        body += P("Executives, directors and members of Congress have to report when they buy or sell their own company's stock. "
+                  "Seli reads every one of those filings and tells you, in plain English, when it touches a stock you care about.")
 
     if watch:
         body += P("Here's where the stocks you're watching stand:", margin="4px 0 4px")
         body += f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">{"".join(follow_line(s) for s in watch)}</table>'
     else:
-        limit = "" if u.get("pro") else " (up to 3 on the free plan)"
+        limit = "" if u.get("pro") else " (up to 10 on the free plan)"
         target = "/watchlist" if u.get("onboarded_at") else "/onboard"
         body += P(f"You're not watching anything yet. Add the stocks you own or are thinking about{limit}, and that's what Seli will keep an eye on.",
                   margin="0 0 14px")
@@ -216,10 +227,20 @@ def main():
     today = date.today()
     statuses = ii.ticker_status(conn, sorted({t for u in by_id.values() for t in u["tickers"]}), today - timedelta(days=90), today, today=today)
 
+    # Grab the week's most compelling insider trade to hook new users
+    try:
+        w = ii.digest_window(conn, weekly=True, today=today)
+        buys = ii.week_buys(conn, w["start"], w["end"])
+        clusters = ii.build_clusters(buys)
+        top_cluster = clusters[0] if clusters else None
+    except Exception:
+        log.warning("Could not fetch top cluster for welcome hook", exc_info=True)
+        top_cluster = None
+
     sent = failed = 0
     for u in by_id.values():
         try:
-            subject, html_doc = compose(u, statuses, BACKFILL, today)
+            subject, html_doc = compose(u, statuses, BACKFILL, today, top_cluster=top_cluster)
         except Exception:
             log.exception(f"  compose failed for {u['email']}"); failed += 1; continue
         ok = ek.send(to_email=u["email"], subject=subject, html_doc=html_doc, clerk_user_id=u["clerk_user_id"],

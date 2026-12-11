@@ -38,10 +38,11 @@ binding = "EXPORT_SNAPSHOTS"
 bucket_name = "database"
 
 [triggers]
-# Daily CSV rebuild at 6am UTC (steady-state — new filings trickle in slowly).
-# Every-4-min keep-alive prevents Neon serverless compute from hibernating,
-# which otherwise adds 500ms–2s of cold-start latency to the first real query.
-crons = ["0 6 * * *"]
+# Every-4-min cron dispatches GitHub Actions (ingest + emails) on time —
+# GitHub's own scheduler dropped or delayed on-the-hour runs by hours.
+# The keep-alive ping is gone: Neon sleeps when idle to save on billing.
+# Daily 6am cron rebuilds snapshots and CSVs.
+crons = ["*/4 * * * *", "0 6 * * *"]
 
 [vars]
 GH_REPO = "Beastly585/InsiderTrader"

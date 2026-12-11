@@ -247,8 +247,8 @@ function UpgradeModal({ feature, pro, onClose }) {
   const sinceText = since ? `back to ${since}` : 'all the way back';
   const FEATURE_MESSAGES = {
     // Just why this opened; the checklist below says what Pro adds.
-    watchlist_ticker: "You're following 3 things, the free limit.",
-    watchlist_insider: "You're following 3 things, the free limit.",
+    watchlist_ticker: "You're following 10 things, the free limit.",
+    watchlist_insider: "You're following 10 things, the free limit.",
     notifications: 'Same-day alerts and the daily brief are part of Pro.',
     portfolio: 'Link your brokerage and Seli watches every stock you own.',
     data_export: 'The full historical dataset as CSV. One payment, no subscription.',
@@ -1141,7 +1141,7 @@ async function neonWatchlistLoad() {
   }
 }
 
-const FREE_WATCHLIST_LIMIT = 3;
+const FREE_WATCHLIST_LIMIT = 10;
 
 function useWatchlist(user) {
   const { pro, billingStatus } = useBilling();

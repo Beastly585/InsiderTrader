@@ -9,7 +9,7 @@ the daily email run, so it costs no extra GitHub Actions minutes.
   lc_checkout     started Pro checkout, didn't pay, 2h+ ago     Kevin
   lc_cancel       clicked cancel (within the last 3 days)       Kevin   (account notice)
   lc_ending       canceled Pro ends in 1 to 3.5 days            Seli    (account notice)
-  lc_first_stock  signed up 4 to 10 days ago, watchlist empty   Kevin
+  lc_first_stock  signed up 2 to 10 days ago, watchlist empty   Kevin
   lc_alerts_off   paying Pro, watching things, every same-day   Kevin
                   alert switched off
   lc_free_limit   free account tried to add a 4th stock or      Kevin   (once per 30 days)
@@ -61,7 +61,7 @@ KEVIN_FROM = os.environ.get("WELCOME_FROM_EMAIL") or ("kevin@" + ek.FROM_EMAIL.s
 REPLY_TO   = os.environ.get("WELCOME_REPLY_TO") or None
 ET         = ZoneInfo("America/New_York")
 
-NUDGE_KINDS = ["lc_checkout", "lc_first_stock", "lc_alerts_off", "lc_free_limit"]   # the non-account ones, which share the 3-day cap
+NUDGE_KINDS = ["lc_checkout", "lc_first_stock", "lc_alerts_off", "lc_free_limit", "lc_reengage"]   # the non-account ones, which share the 3-day cap
 MEDIUM = "lifecycle"
 
 
@@ -200,7 +200,7 @@ def ending_email(u: dict) -> tuple[str, str]:
 FIRST_STOCK_SQL = """
 SELECT p.clerk_user_id, p.email, p.first_name, p.signed_up_at, p.onboarded_at
   FROM public.user_preferences p
- WHERE p.signed_up_at <= now() - interval '4 days'
+ WHERE p.signed_up_at <= now() - interval '2 days'
    AND p.signed_up_at >= now() - interval '10 days'
    AND p.welcome_sent_at IS NOT NULL
    AND p.email IS NOT NULL AND p.email_unsubscribed_at IS NULL
@@ -260,7 +260,7 @@ def first_stock_email(u: dict, picks: list[dict]) -> tuple[str, str]:
         body += P("If you want ideas, these well-known names have had real insider buying in the last few weeks:", margin="4px 0 4px")
         body += f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">{"".join(pick_row(s) for s in picks)}</table>'
     body += f'<div style="margin:2px 0 18px;">{ek.button("Pick your stocks", link(target, "first_stock_add"))}</div>'
-    body += P("The free plan covers up to 3. Once you've added some, you'll get a short email on Sundays with what insiders did in them.",
+    body += P("The free plan covers up to 10. Once you've added some, you'll get a short email on Sundays with what insiders did in them.",
               size=14, color=ek.MUTED, margin="0 0 18px")
     body += sign_off()
     return subject, page(subject, "Add a stock or two and Seli starts watching insider trades for you.", "Getting started", body,
@@ -372,7 +372,7 @@ def free_limit_email(u: dict, conn=None) -> tuple[str, str]:
     name = value.upper() if stock else ek.pretty_person(value)
     subject = f"{name} didn't make it onto your watchlist"
     body = hello(u)
-    body += P(f"You tried to add {ek.esc(name)} {when}, but free accounts watch up to 3 stocks or people, "
+    body += P(f"You tried to add {ek.esc(name)} {when}, but free accounts watch up to 10 stocks or people, "
               "so it didn't go on your list.")
     if status:
         href = link(ek.ticker_path(value), "free_limit_stock")
@@ -384,13 +384,74 @@ def free_limit_email(u: dict, conn=None) -> tuple[str, str]:
                  + ek.p(ek.esc(ticker_line(status)), 14, ek.TEXT_2, "6px 0 0") + "</td></tr></table>")
     elif not stock:
         body += P(f'You can still see everything {ek.esc(name)} has filed on {ek.a(link(ek.insider_path(value), "free_limit_person"), "their page")}.')
-    body += P("Two ways to get it on there: swap it in for one of your current 3 on "
+    body += P("Two ways to get it on there: swap it in for one of your current 10 on "
               f"{ek.a(link('/watchlist', 'free_limit_watchlist'), 'your watchlist')}, or go Pro, which lifts the limit "
               "and emails you the same day insiders trade ($6.99/month).", margin="0 0 6px")
     body += f'<div style="margin:2px 0 18px;">{ek.button("See Pro", link("/account#billing", "free_limit_pro"))}</div>'
     body += sign_off()
-    return subject, page(subject, f"Free accounts watch up to 3. Here's where {name} stands anyway.", "Watchlist", body,
+    return subject, page(subject, f"Free accounts watch up to 10. Here's where {name} stands anyway.", "Watchlist", body,
                          "You're getting this because you tried to add something to your Seli watchlist.", u["clerk_user_id"])
+
+
+# ── 7. Re-engagement: you're missing stuff ─────────────────────────────────
+# Users who signed up 14-45 days ago, have a watchlist, and haven't opened
+# the app recently. We can't track opens, so the proxy is: they signed up a
+# while ago, have stocks, but haven't been sent a re-engagement email yet.
+# One email, ever. Shows them what actually happened on their watchlist.
+REENGAGE_SQL = """
+SELECT p.clerk_user_id, p.email, p.first_name,
+       (SELECT array_agg(w.item_value ORDER BY w.added_at DESC) FROM public.user_watchlist w
+         WHERE w.clerk_user_id = p.clerk_user_id AND w.item_type = 'ticker') AS tickers
+  FROM public.user_preferences p
+  LEFT JOIN public.subscriptions s ON s.clerk_user_id = p.clerk_user_id
+ WHERE p.signed_up_at BETWEEN now() - interval '45 days' AND now() - interval '14 days'
+   AND EXISTS (SELECT 1 FROM public.user_watchlist w WHERE w.clerk_user_id = p.clerk_user_id)
+   AND p.email IS NOT NULL AND p.email_unsubscribed_at IS NULL
+"""
+
+
+def reengage_email(u: dict, conn) -> tuple[str, str]:
+    import insider_intel as ii
+    today = date.today()
+    tickers = [t.upper() for t in (u.get("tickers") or []) if t][:5]
+    statuses = {}
+    if tickers:
+        try:
+            statuses = ii.ticker_status(conn, tickers, today - timedelta(days=90), today, today=today)
+        except Exception:
+            conn.rollback()
+
+    # Find the most interesting thing on their watchlist
+    active = [s for t in tickers if (s := statuses.get(t)) and s.get("known") and s["recent_buys"]["n"]]
+    subject = f"While you were away: insider moves on {', '.join(tickers[:2])}" if len(tickers) >= 2 else f"While you were away: insider moves on {tickers[0]}" if tickers else "What you missed on Seli"
+    body = hello(u)
+    if active:
+        top = active[0]
+        body += P(f"Quick update on your watchlist — insiders at {ek.esc(top['company'])} bought "
+                  f"{ek.money(top['recent_buys']['v'])} of stock on the open market in the last 90 days. "
+                  f"That's {ek.plural(top['recent_buys']['insiders'], 'insider')} spending their own money.", margin="0 0 14px")
+    else:
+        body += P("Quick update — here's where your watchlist stands. Even quiet periods tell you something: "
+                  "insiders not selling is its own signal.", margin="0 0 14px")
+    if statuses:
+        rows_html = ""
+        for t in tickers:
+            s = statuses.get(t)
+            if not s:
+                continue
+            href = link(ek.ticker_path(t), "reengage_stock")
+            rows_html += (f'<tr><td style="padding:10px 0;border-top:1px solid {ek.BORDER};">'
+                          f'{ek.ticker_tag(t, href)}'
+                          f'<span style="font-family:{ek.FONT};font-size:13px;color:{ek.MUTED};margin-left:8px;">{ek.esc(s["company"])}</span>'
+                          + ek.p(ek.esc(ticker_line(s)), 14, ek.TEXT_2, "6px 0 0") + "</td></tr>")
+        if rows_html:
+            body += f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">{rows_html}</table>'
+    body += f'<div style="margin:2px 0 18px;">{ek.button("Open your watchlist", link("/watchlist", "reengage_open"))}</div>'
+    body += P("You'll keep getting a short Sunday email with what happened on your stocks that week. "
+              "If you'd rather not, one click in your settings turns it off.", size=14, color=ek.MUTED, margin="0 0 18px")
+    body += sign_off()
+    return subject, page(subject, "Here's what's been happening on the stocks you watch.", "Your watchlist", body,
+                         "You're getting this because you signed up for Seli.", u["clerk_user_id"])
 
 
 # ── Rules, in priority order ─────────────────────────────────────────────────
@@ -405,6 +466,7 @@ RULES = [
     {"kind": "lc_alerts_off",  "sql": ALERTS_OFF_SQL,  "build": alerts_off_email,  "account": False, "from": "kevin", "once_ever": True},
     {"kind": "lc_free_limit",  "sql": FREE_LIMIT_SQL,  "build": free_limit_email,  "account": False, "from": "kevin", "repeat_days": 30,
      "needs_table": "user_events"},
+    {"kind": "lc_reengage",    "sql": REENGAGE_SQL,    "build": reengage_email,    "account": False, "from": "kevin", "once_ever": True},
 ]
 
 
@@ -492,12 +554,13 @@ def run_sample(conn) -> None:
         (RULES[3], {**u, "signed_up_at": u.get("signed_up_at") or now - timedelta(days=5)}),
         (RULES[4], {**u, "tickers": ["AAPL", "NVDA", "MSFT"], "n_watch": 5, "daily_digest": True}),
         (RULES[5], {**u, "ref": "ticker:NVDA", "at": now - timedelta(hours=20)}),
+        (RULES[6], {**u, "tickers": ["AAPL", "NVDA", "MSFT"]}),
     ]
     for rule, data in samples:
         if ONLY and rule["kind"] not in ONLY:
             continue
         subject, html_doc = (rule["build"](data, picks) if rule["kind"] == "lc_first_stock"
-                             else rule["build"](data, conn) if rule["kind"] == "lc_free_limit" else rule["build"](data))
+                             else rule["build"](data, conn) if rule["kind"] in ("lc_free_limit", "lc_reengage") else rule["build"](data))
         ok = send_one(rule, data, subject, html_doc, test=True)
         log.info(f"  sample {rule['kind']}: {'sent' if ok else 'FAILED'}  ({subject})")
 
@@ -546,7 +609,7 @@ def main():
                     if picks is None:
                         picks = rows(conn, PICKS_SQL)
                     subject, html_doc = rule["build"](u, picks)
-                elif kind == "lc_free_limit":
+                elif kind in ("lc_free_limit", "lc_reengage"):
                     subject, html_doc = rule["build"](u, conn)
                 else:
                     subject, html_doc = rule["build"](u)

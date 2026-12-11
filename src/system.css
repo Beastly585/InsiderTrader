@@ -206,6 +206,7 @@
 .sx-404__code { margin: 0 0 6px; font: 700 13px/1 var(--font-mono, monospace); color: var(--sig); letter-spacing: .04em; }
 .sx-404__search { margin: 20px 0 16px; }
 .sx-404__links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; font-weight: 600; }
+@media (max-width: 640px) { .sx-404 { padding: 24px 0 20px; } }
 /* A pill-button written as a link on these pages: keep it a button (the
    page's link color and underline made it inline, and its shine layers
    spilled out as gray boxes). */

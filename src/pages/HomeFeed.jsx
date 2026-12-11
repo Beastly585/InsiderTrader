@@ -43,8 +43,9 @@ export default function HomeFeed({ watchlist, portfolioTickers = [], user }) {
   const y = d ? visibleYours(d.yours, watchlist) : null;
   const activeN = y ? y.stocks.filter(s => s.active).length + y.people.filter(p => p.recent.length).length : 0;
   const totalN = y ? y.stocks.length + y.people.length : 0;
+  const isEmpty = y && !totalN;
   const summary = !y ? 'What company insiders and members of Congress did with their own money.'
-    : !totalN ? 'Follow a few stocks or people and their insider trades show up here.'
+    : isEmpty ? 'Here\'s what insiders and Congress did this week. Follow a few stocks to make it personal.'
       : activeN ? `${activeN} of your ${plural(totalN, 'stock or person', 'stocks and people')} had insider activity in the last ${HOME_DAYS} days.`
         : `Nothing new on your ${plural(totalN, 'stock or person', 'stocks and people')} in the last ${HOME_DAYS} days.`;
 
@@ -59,6 +60,9 @@ export default function HomeFeed({ watchlist, portfolioTickers = [], user }) {
           <Freshness className="hx-fresh" />
           {error && !d && <div style={{ marginTop: 24 }}><ErrorNote message={error} onRetry={reload} /></div>}
           {!d && !error && <div style={{ marginTop: 28 }}><Card><Skeleton lines={5} /></Card></div>}
+          {/* Empty watchlist: show market data first so new users see real value,
+              then the add-stocks prompt below. Every card links to a stock page. */}
+          {isEmpty && market && <MarketSections d={market} watchlist={watchlist} signedIn onHome />}
           {d && <Yours d={d} watchlist={watchlist} since={since} />}
         </section>
         <aside className="hx__rail" aria-label="This week on Seli">
@@ -200,9 +204,9 @@ function Yours({ d, watchlist, since }) {
   if (!y.watching && !y.holdings) {
     return (
       <>
-        <div className="hx-sechead"><h2>Start with what you own</h2></div>
+        <div className="hx-sechead"><h2>Make it yours</h2></div>
         <Card className="sx-yours sx-yours--empty">
-          <p className="sx-lead">Follow a few stocks or people. Their insider activity shows up here first, and in your {watchlist.pro ? 'digests' : 'Sunday email'}.</p>
+          <p className="sx-lead">Follow a few stocks to get their insider activity here{watchlist.pro ? '' : ' and in your Sunday email'}.</p>
           <div className="sx-yours__search"><SearchBox mode="pick" variant="inline" watchlist={watchlist} placeholder="Add a stock or person you follow"
             onPick={it => (it.kind === 'stock' ? watchlist.toggleTicker(it.id) : watchlist.toggleInsider(it.id))} /></div>
           <div className="sx-starters">

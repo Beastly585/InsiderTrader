@@ -321,43 +321,39 @@ const workerHandler = {
     //   'market'  weekdays 9am to 4:30pm Eastern
     //   'day'     weekdays 7am to 9pm Eastern (the old default)
     //   'always'  around the clock
-    // if (event.cron === '*/4 * * * *') {
-    //   if (shouldKeepWarm(env, new Date(event.scheduledTime || Date.now()))) {
-    //     try {
-    //       await neonFetch(env, 'SELECT 1');
-    //     } catch (e) {
-    //       console.error('[Scheduled] keep-alive ping failed:', e.message);
-    //     }
-    //   }
-    //   // Start the GitHub ingest runs. GitHub's own scheduler dropped or
-    //   // delayed them by hours; this cron fires on time.
-    //   try {
-    //     const started = await dispatchScheduled(env, new Date(event.scheduledTime || Date.now()));
-    //     if (started) console.log('[Scheduled] dispatched:', started);
-    //   } catch (e) {
-    //     console.error('[Scheduled] dispatch failed:', e.message);
-    //   }
-    //   // Dead-man's switch: once a day, at the first tick after 2pm ET, check
-    //   // that Form 4, House and Senate data are all still arriving.
-    //   try {
-    //     const t = new Date(event.scheduledTime || Date.now());
-    //     const et = new Date(t.toLocaleString('en-US', { timeZone: 'America/New_York' }));
-    //     if (et.getHours() === 14 && et.getMinutes() < 4) await checkIngestionHealth(env, t);
-    //   } catch (e) {
-    //     console.error('[Scheduled] ingestion health check threw:', String(e), e?.stack?.slice(0, 500));
-    //   }
-    //   // Fill in at most one missing/stale saved leaderboard, once an hour
-    //   // (not every 4 minutes: the 6am cron rebuilds all of them, and if a
-    //   // save ever failed this would rerun a heavy query, and keep the
-    //   // database awake, every tick around the clock).
-    //   if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 4) try {
-    //     const built = await ensureLeaderboards(env, neonFetch, sqlVal);
-    //     if (built) console.log('[Scheduled] leaderboard built:', built);
-    //   } catch (e) {
-    //     console.error('[Scheduled] leaderboard ensure failed:', e.message);
-    //   }
-    //   return;
-    // }
+    if (event.cron === '*/4 * * * *') {
+      // Keep-alive ping removed — Neon sleeps when idle to save on billing.
+      // Set the KEEP_WARM Worker variable to bring it back if needed
+      // ('market', 'day', or 'always' — see shouldKeepWarm).
+
+      // Start the GitHub ingest and email runs on time.
+      try {
+        const started = await dispatchScheduled(env, new Date(event.scheduledTime || Date.now()));
+        if (started) console.log('[Scheduled] dispatched:', started);
+      } catch (e) {
+        console.error('[Scheduled] dispatch failed:', e.message);
+      }
+      // Dead-man's switch: once a day, at the first tick after 2pm ET, check
+      // that Form 4, House and Senate data are all still arriving.
+      try {
+        const t = new Date(event.scheduledTime || Date.now());
+        const et = new Date(t.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+        if (et.getHours() === 14 && et.getMinutes() < 4) await checkIngestionHealth(env, t);
+      } catch (e) {
+        console.error('[Scheduled] ingestion health check threw:', String(e), e?.stack?.slice(0, 500));
+      }
+      // Fill in at most one missing/stale saved leaderboard, once an hour
+      // (not every 4 minutes: the 6am cron rebuilds all of them, and if a
+      // save ever failed this would rerun a heavy query, and keep the
+      // database awake, every tick around the clock).
+      if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 4) try {
+        const built = await ensureLeaderboards(env, neonFetch, sqlVal);
+        if (built) console.log('[Scheduled] leaderboard built:', built);
+      } catch (e) {
+        console.error('[Scheduled] leaderboard ensure failed:', e.message);
+      }
+      return;
+    }
 
     // Daily 6am cron — snapshot, CSV, health check
     console.log('[Scheduled] tick start');
@@ -2917,12 +2913,12 @@ async function handleWatchlist(request, env, origin) {
       return corsResponse({ ok: true }, 200, origin, env);
     }
     if (action==='add' && !(await isProServerSide(env, userId))) {
-      const FREE_WATCHLIST_LIMIT = 3;
+      const FREE_WATCHLIST_LIMIT = 10;
       const cnt = await neonFetch(env,
         `SELECT COUNT(*)::int AS n FROM public.user_watchlist WHERE clerk_user_id=${sqlVal(userId)} AND NOT (item_type=${sqlVal(item_type)} AND item_value = ${sqlVal(item_value.slice(0,200))})`);
       if ((cnt.rows?.[0]?.n ?? 0) >= FREE_WATCHLIST_LIMIT) {
         await recordUserEvent(env, userId, 'free_limit', `${item_type}:${item_value.slice(0, 200)}`);
-        return corsResponse({ error: 'Free watchlist is full (3 items)', limit: FREE_WATCHLIST_LIMIT }, 403, origin, env);
+        return corsResponse({ error: 'Free watchlist is full (10 items)', limit: FREE_WATCHLIST_LIMIT }, 403, origin, env);
       }
     }
 
@@ -4087,10 +4083,16 @@ async function handleStripeWebhook(request, env) {
         }
 
         // Just became Pro (a new subscription, or back after one ended):
-        // the welcome email. Never fails the webhook.
+        // the welcome email and auto-enable instant alerts. Never fails the webhook.
         if (isLiveNow && plan === 'pro' && !wasPro) {
           await sendProWelcome(env, clerkUserId, sub, periodEnd)
             .catch(e => console.error('[Worker] Pro welcome email failed (non-fatal):', e.message));
+          // Turn on instant watchlist alerts so Pro users get value immediately
+          // without having to find the setting themselves. They can turn it off
+          // in settings any time.
+          await neonFetch(env,
+            `UPDATE public.user_preferences SET instant_watchlist_ticker = TRUE, updated_at = now() WHERE clerk_user_id = ${sqlVal(clerkUserId)}`
+          ).catch(e => console.warn('[Worker] Auto-enable instant alerts failed (non-fatal):', e.message));
         }
 
         // ── Auto-disconnect SnapTrade when a user actually loses Pro ──
