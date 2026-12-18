@@ -121,6 +121,65 @@ function WeekFeed({ d, skip = null }) {
   );
 }
 
+// Ring gauge: a donut chart showing buy vs sell proportion for the week.
+function PulseRing({ p, signedIn }) {
+  const total = (p.buy_n || 0) + (p.sell_n || 0);
+  const buyPct = total ? Math.round((p.buy_n / total) * 100) : 50;
+  // SVG arc math: circumference of r=34 circle ≈ 213.6
+  const C = 2 * Math.PI * 34;
+  const buyArc = (buyPct / 100) * C;
+  const sellArc = C - buyArc;
+  const pulseLine = p.line ? shortPulse(p.line) : null;
+  const headline = pulseLine || (buyPct > 55 ? 'Heavy buying week' : buyPct < 45 ? 'Selling outpaces buying' : 'Balanced week');
+  return (
+    <div className="sx-ring">
+      <svg className="sx-ring__svg" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border)" strokeWidth="6" />
+        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--green-500, #22c55e)" strokeWidth="6"
+          strokeDasharray={`${buyArc} ${sellArc}`} strokeDashoffset={C * 0.25}
+          strokeLinecap="round" transform="rotate(-90 40 40)" />
+        <text x="40" y="37" textAnchor="middle" fontSize="16" fontWeight="500" fill="var(--text)" fontFamily="var(--font-mono)">{buyPct}%</text>
+        <text x="40" y="50" textAnchor="middle" fontSize="10" fill="var(--text-2)">buys</text>
+      </svg>
+      <div className="sx-ring__info">
+        <div className="sx-ring__title">{headline}</div>
+        <div className="sx-ring__sub">
+          Insiders bought <span className="sx-up sx-mono sx-strong">{money(p.buy_v)}</span> across {plural(p.buy_n, 'filing')}.
+          Sales totaled <span className="sx-down sx-mono sx-strong">{money(p.sell_v)}</span> ({plural(p.sell_n, 'filing')}).
+          {signedIn && <> <Link to="/data?tab=trades" className="sx-link">See every trade <Icon name="arrow" size={12} /></Link></>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// A single buying tile for the 2-column grid. Shows ticker, company,
+// buyers, facts as tags, and amount. The featured filing gets the same
+// tile shape as the others — no special hero treatment.
+function BuyTile({ c, featured = false }) {
+  const pub = usePublicView();
+  const top = c.buyers[0];
+  const facts = pub ? [] : (c.facts || []).slice(0, 3);
+  const who = c.buyers.length === 1
+    ? <><InsiderLink raw={top.raw}>{top.name}</InsiderLink>{top.role ? ` · ${roleText(top.role)}` : ''}</>
+    : <>{top.name}{c.n_insiders > 1 ? ` and ${plural(c.n_insiders - 1, 'other')}` : ''}</>;
+  return (
+    <Link to={stockPath(c.ticker)} className={`sx-tile${featured ? ' sx-tile--featured' : ''}`}>
+      <div className="sx-tile__head">
+        <span className="sx-tile__tk">{c.ticker}</span>
+        <span className="sx-tile__amt sx-up">{money(c.total)}</span>
+      </div>
+      <div className="sx-tile__co">{c.company}</div>
+      <div className="sx-tile__who">{who}</div>
+      {facts.length > 0 && (
+        <div className="sx-tile__tags">
+          {facts.map(f => <Chip key={f.label} tone={f.tone}>{f.label}</Chip>)}
+        </div>
+      )}
+    </Link>
+  );
+}
+
 // The market-wide part of Home: this week's buying, Congress, big sales.
 // Also used by the public /insider-buying page.
 // signedIn: links into the Data page (signed-in only) are shown.
@@ -128,67 +187,65 @@ function WeekFeed({ d, skip = null }) {
 // left off there) and the leaderboard teaser.
 export function MarketSections({ d, watchlist, signedIn = false, onHome = false }) {
   const seeAll = (to, label) => <Link to={to} className="sx-link">{label} <Icon name="arrow" size={12} /></Link>;
+  // Build the tile list: featured first, then more, capped at 4 for home.
+  const allBuys = [d.featured, ...(d.more || [])].filter(Boolean);
+  const tiles = onHome ? allBuys.slice(0, 4) : allBuys;
   return (
     <>
-    {onHome && (
-      <div className="sx-week">
+    <div className="sx-week">
+      {onHome && (
         <div className="sx-section-head">
           <h2 className="sx-section-head__title">This week across the market</h2>
           <span className="sx-section-head__sub">Filed in the last 7 days</span>
         </div>
-        {/* The week's totals, as a one-line summary before the details. */}
-        {d.pulse && (
-          <p className="sx-week__stats">
-            Insiders and Congress bought <b className="sx-up">{money(d.pulse.buy_v)}</b> ({plural(d.pulse.buy_n, 'filing')}) and sold <b className="sx-down">{money(d.pulse.sell_v)}</b> ({plural(d.pulse.sell_n, 'filing')}).
-            {d.pulse.line && <> {shortPulse(d.pulse.line)}.</>}
-            {signedIn && <> <Link to="/data?tab=trades" className="sx-link">See every trade <Icon name="arrow" size={12} /></Link></>}
-          </p>
+      )}
+      {d.pulse && <PulseRing p={d.pulse} signedIn={signedIn} />}
+    </div>
+
+    {/* Visual buying tiles — the hook for untrained eyes */}
+    {tiles.length > 0 && (
+      <div className="sx-tiles">
+        {tiles.map((c, i) => <BuyTile key={c.ticker} c={c} featured={i === 0} />)}
+        {onHome && allBuys.length > tiles.length && (
+          <Link to="/insider-buying" className="sx-tiles__more">
+            + {allBuys.length - tiles.length} more <Icon name="arrow" size={12} />
+          </Link>
         )}
       </div>
     )}
-    {/* The public buying page leads with the totals; Home keeps them for the end. */}
-    {!onHome && d.pulse && <Pulse p={d.pulse} signedIn={signedIn} />}
-    {d.featured && <Featured c={d.featured} watchlist={watchlist} />}
-    <div className="sx-feed-cols">
-      {d.more?.length > 0 && (
-        <Card title="More insider buying" pad={false} action={onHome ? seeAll('/insider-buying', 'All buying') : null}>
-          <ul className="sx-rows">{d.more.map(c => <ClusterRow key={c.ticker} c={c} />)}</ul>
-        </Card>
+
+    {/* Reference data at the bottom: Congress and sales as compact rows */}
+    <div className="sx-ref-cols">
+      {d.congress?.length > 0 && (
+        <div className="sx-ref">
+          <div className="sx-ref__head">
+            <span className="sx-ref__title">Congress</span>
+            {seeAll('/congress', 'All Congress trades')}
+          </div>
+          {d.congress.slice(0, 3).map(c => (
+            <div key={c.ticker} className="sx-ref__row">
+              <StockLink ticker={c.ticker} className="sx-ref__tk" />
+              <span className="sx-ref__info"><InsiderLink raw={c.buyers[0].raw}>{c.buyers[0].name}</InsiderLink></span>
+              <span className="sx-ref__val sx-up">{congressRange(c.buyers[0].value)}</span>
+            </div>
+          ))}
+        </div>
       )}
-      <div className="sx-feed-stack">
-        {d.congress?.length > 0 && (
-          <Card title="From Congress" sub="Disclosed as ranges, often weeks after the trade" pad={false} action={seeAll('/congress', 'All Congress trades')}>
-            <ul className="sx-rows">
-              {d.congress.map(c => (
-                <li key={c.ticker} className="sx-row">
-                  <StockLink ticker={c.ticker} />
-                  <div className="sx-row__main">
-                    <div className="sx-row__title"><InsiderLink raw={c.buyers[0].raw}>{c.buyers[0].name}</InsiderLink> bought {congressRange(c.buyers[0].value)}</div>
-                    <div className="sx-row__sub"><RoleTag role={c.buyers[0].role} congress /> {c.company}{c.n_insiders > 1 ? ` · ${plural(c.n_insiders - 1, 'other member')}` : ''}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-        {d.sells?.length > 0 && (
-          <Card title="Largest insider sales" pad={false} action={signedIn ? seeAll('/data?tab=trades&side=sell&sort=value', 'All sales') : null}>
-            <ul className="sx-rows">
-              {d.sells.map(r => (
-                <li key={`${r.ticker}:${r.raw}`} className="sx-row">
-                  <StockLink ticker={r.ticker} />
-                  <div className="sx-row__main">
-                    <div className="sx-row__title"><InsiderLink raw={r.raw}>{r.name}</InsiderLink> <RoleTag role={r.role} name={r.raw} /></div>
-                    <div className="sx-row__sub">{r.company}{r.planned ? ' · pre-scheduled plan' : ''}</div>
-                  </div>
-                  <span className="sx-row__amt sx-down">{money(r.value)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="sx-note">Insiders sell for lots of reasons: taxes, diversification, scheduled plans. Sales are shown for context, not as a signal.</p>
-          </Card>
-        )}
-      </div>
+      {d.sells?.length > 0 && (
+        <div className="sx-ref">
+          <div className="sx-ref__head">
+            <span className="sx-ref__title">Largest sales</span>
+            {signedIn ? seeAll('/data?tab=trades&side=sell&sort=value', 'All sales') : null}
+          </div>
+          {d.sells.slice(0, 3).map(r => (
+            <div key={`${r.ticker}:${r.raw}`} className="sx-ref__row">
+              <StockLink ticker={r.ticker} className="sx-ref__tk" />
+              <span className="sx-ref__info"><InsiderLink raw={r.raw}>{r.name}</InsiderLink> · {roleText(r.role)}{r.planned ? ' · planned' : ''}</span>
+              <span className="sx-ref__val sx-down">{money(r.value)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
     {onHome && d.leader && <Leader l={d.leader} />}
     </>

@@ -141,6 +141,15 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
       )}
 
       {d && rows.length > 0 && (
+        <>
+        <div className="hx-siglist__head" aria-hidden="true">
+          <span>Stock</span>
+          <span>Signal</span>
+          <span>Date</span>
+          <span>Strength</span>
+          <span>Amount</span>
+          <span></span>
+        </div>
         <ul className={`hx-siglist${loading ? ' sx-dim' : ''}`}>
           {rows.map(r => (
             <li key={r.id} className="hx-siglist__row" onClick={e => open(e, r)}>
@@ -150,19 +159,15 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
               </div>
               <div className="hx-siglist__body">
                 <Why r={r} locked={locked} signUp={signUp} />
-                <span className="hx-siglist__meta">
-                  <span title={peopleTip(r)}>{plural(r.n, side === 'buy' ? 'insider' : 'seller')}</span>
-                  <span className="hx-siglist__dot" aria-hidden="true">·</span>
-                  <span title={dateRange(r)}>{shortDate(r.end)}</span>
-                  {!locked && <>
-                    <span className="hx-siglist__dot" aria-hidden="true">·</span>
-                    <Strength score={r.score} />
-                  </>}
-                </span>
+              </div>
+              <div className="hx-siglist__date">
+                <span title={dateRange(r)}>{shortDate(r.end)}</span>
+              </div>
+              <div className="hx-siglist__strength">
+                {!locked ? <Strength score={r.score} /> : <span className="sx-muted" title="Sign up to see signal strength">—</span>}
               </div>
               <div className="hx-siglist__nums">
                 <span className={`hx-siglist__amt ${side === 'buy' ? 'sx-up' : 'sx-down'}`}>{money(r.total)}</span>
-                <span className="hx-siglist__stake">{side === 'buy' ? stakeText(r.max_pct) : '—'}</span>
               </div>
               <div className="hx-siglist__action">
                 <FollowButton watchlist={watchlist} kind="stock" id={r.ticker} />
@@ -170,6 +175,7 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {signedIn && screens > 1 && (

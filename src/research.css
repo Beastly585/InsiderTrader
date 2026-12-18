@@ -260,6 +260,44 @@
 .sx-pulse__scope .sx-link { white-space: nowrap; }
 @media (max-width: 640px) { .sx-pulse { grid-template-columns: 1fr 1fr; } .sx-pulse__text { grid-column: 1 / -1; } }
 
+/* ── Ring gauge (buy/sell donut) ───────────────────────────────────────── */
+.sx-ring { display: flex; gap: 20px; align-items: center; margin: 14px 0 20px; }
+.sx-ring__svg { flex-shrink: 0; }
+.sx-ring__info { flex: 1; min-width: 0; }
+.sx-ring__title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.sx-ring__sub { font-size: 13px; color: var(--text-2); line-height: 1.55; }
+.sx-ring__sub .sx-link { white-space: nowrap; }
+@media (max-width: 640px) { .sx-ring { gap: 14px; } .sx-ring__title { font-size: 14px; } .sx-ring__sub { font-size: 12px; } }
+
+/* ── Buying tiles (2-col grid) ────────────────────────────────────────── */
+.sx-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.sx-tile { display: block; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; text-decoration: none; color: var(--text); position: relative; overflow: hidden; }
+.sx-tile:hover { border-color: var(--accent); text-decoration: none; color: var(--text); }
+.sx-tile--featured { border-left: 3px solid var(--green-600); }
+.sx-tile__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+.sx-tile__tk { font-size: 18px; font-weight: 600; letter-spacing: .02em; }
+.sx-tile__amt { font-size: 17px; font-family: var(--font-mono); font-weight: 600; }
+.sx-tile__co { font-size: 12px; color: var(--text-2); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-tile__who { font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+.sx-tile__who a { color: var(--text); font-weight: 500; }
+.sx-tile__tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.sx-tiles__more { display: flex; align-items: center; justify-content: center; gap: 4px; grid-column: 1 / -1; padding: 10px; font-size: 13px; font-weight: 500; color: var(--accent-strong); text-decoration: none; border: 0.5px dashed var(--border-md); border-radius: var(--radius-lg); }
+.sx-tiles__more:hover { background: var(--accent-50); border-color: var(--accent); text-decoration: none; }
+@media (max-width: 640px) { .sx-tiles { grid-template-columns: 1fr; } .sx-tile__tk { font-size: 16px; } .sx-tile__amt { font-size: 15px; } }
+
+/* ── Reference rows (Congress, sales — compact bottom section) ────────── */
+.sx-ref-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.sx-ref__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sx-ref__title { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sx-ref__head .sx-link { font-size: 12px; white-space: nowrap; }
+.sx-ref__row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 0.5px solid var(--border); font-size: 12.5px; }
+.sx-ref__row:first-of-type { border-top: none; }
+.sx-ref__tk { font-weight: 600; min-width: 44px; }
+.sx-ref__info { flex: 1; min-width: 0; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-ref__info a { color: var(--text); }
+.sx-ref__val { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+@media (max-width: 860px) { .sx-ref-cols { grid-template-columns: 1fr; gap: 16px; } }
+
 .sx-featured { border-left: 3px solid var(--green-600); }
 .sx-featured__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .sx-featured__co { font-weight: 700; font-size: 15px; margin-left: 8px; }
