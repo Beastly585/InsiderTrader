@@ -298,6 +298,56 @@
 .sx-ref__val { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
 @media (max-width: 860px) { .sx-ref-cols { grid-template-columns: 1fr; gap: 16px; } }
 
+/* ── Insider Buying page (compact redesign) ─────────────────────────── */
+
+/* Pulse bar — small ring + inline stats */
+.ib-pulse { display: flex; align-items: center; gap: 16px; padding: 14px 18px; margin-bottom: 16px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); }
+.ib-pulse__ring { flex-shrink: 0; }
+.ib-pulse__stats { display: flex; align-items: center; gap: 20px; flex: 1; }
+.ib-pulse__stat { display: flex; flex-direction: column; gap: 1px; }
+.ib-pulse__label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
+.ib-pulse__val { font-family: var(--font-mono); font-size: 15px; font-weight: 700; }
+.ib-pulse__n { font-size: 11px; color: var(--text-3); }
+.ib-pulse__sep { width: 1px; height: 32px; background: var(--border); flex-shrink: 0; }
+@media (max-width: 640px) { .ib-pulse { gap: 12px; padding: 12px 14px; } .ib-pulse__val { font-size: 13px; } .ib-pulse__stats { gap: 14px; } }
+
+/* Two-column buys/sales layout */
+.ib-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.ib-col { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.ib-col__head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 0.5px solid var(--border); }
+.ib-col__title { font-size: 13px; font-weight: 600; }
+.ib-col__count { font-size: 11px; font-weight: 600; color: var(--text-3); background: var(--surface-2); padding: 1px 7px; border-radius: 10px; }
+.ib-col__more { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px; font-size: 12px; font-weight: 500; color: var(--accent-strong); text-decoration: none; border-top: 0.5px solid var(--border); }
+.ib-col__more:hover { background: var(--accent-wash); text-decoration: none; }
+@media (max-width: 700px) { .ib-cols { grid-template-columns: 1fr; } }
+
+/* Dense clickable row */
+.ib-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-decoration: none; color: var(--text); transition: background .1s; }
+.ib-row + .ib-row { border-top: 0.5px solid var(--border); }
+.ib-row:hover { background: var(--surface-2); text-decoration: none; color: var(--text); }
+.ib-row__tk { font-size: 13px; font-weight: 700; min-width: 46px; letter-spacing: .01em; }
+.ib-row__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.ib-row__co { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-row__who { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-row__val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ib-row__chevron { color: var(--text-3); flex-shrink: 0; }
+
+/* Sections (congress, news) */
+.ib-section { margin-bottom: 16px; }
+.ib-section__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ib-section__title { font-size: 14px; font-weight: 600; color: var(--text); }
+.ib-section__head .sx-link { font-size: 12px; }
+.ib-congress { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+
+/* Quick nav links */
+.ib-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.ib-nav__link { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: var(--text); font-size: 13px; font-weight: 500; transition: border-color .12s, background .12s; }
+.ib-nav__link:hover { border-color: var(--accent); background: var(--accent-wash); text-decoration: none; color: var(--text); }
+.ib-nav__link span { flex: 1; }
+.ib-nav__link svg:first-child { color: var(--accent-strong); }
+.ib-nav__link svg:last-child { color: var(--text-3); }
+@media (max-width: 480px) { .ib-nav { grid-template-columns: 1fr; } }
+
 .sx-featured { border-left: 3px solid var(--green-600); }
 .sx-featured__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .sx-featured__co { font-weight: 700; font-size: 15px; margin-left: 8px; }

@@ -16,7 +16,7 @@ import { openSignUp } from '../lib/intent.js';
 import WatchButton from '../components/WatchButton.jsx';
 import { TradeTable } from './StockPage.jsx';
 import SignalsView, { SIGNAL_KINDS } from './SignalsView.jsx';
-import { MarketSections } from './HomeFeed.jsx';
+
 
 // Same four tabs as the signed-in app (lib/nav.jsx).
 const PUBLIC_LINKS = NAV_TABS;
@@ -220,19 +220,149 @@ export function CongressPage() {
 // ── /insider-buying ──────────────────────────────────────────────────────────
 export function InsiderBuyingPage({ watchlist }) {
   const { data: d, error, reload } = useApi('/public/insider-buying');
+  const { data: blog } = useApi('/public/blog?page=1&limit=4');
   useEffect(() => { document.title = PAGE_TITLES.insiderBuying; }, []);
+
+  const allBuys = d ? [d.featured, ...(d.more || [])].filter(Boolean) : [];
+  const sells = d?.sells || [];
+  const p = d?.pulse;
+
   return (
     <div className="sx-page sx-page--feed">
       <header className="sx-head sx-head--page">
         <div className="sx-head__main">
-          <h1 className="sx-head__title">Insider buying this week</h1>
-          <p className="sx-head__desc">Executives and directors buying their own company's stock with their own money, from SEC Form 4 filings in the last 7 days. Grants and option exercises are left out.</p>
+          <h1 className="sx-head__title">Insider trading this week</h1>
+          <p className="sx-head__desc">Open-market buys and sales from SEC Form 4 filings in the last 7 days.</p>
           <Freshness />
         </div>
       </header>
+
       {error && !d && <ErrorNote message={error} onRetry={reload} />}
       {!d && !error && <><Card><Skeleton lines={4} /></Card><Card><Skeleton lines={6} /></Card></>}
-      {d && <MarketSections d={d} watchlist={watchlist} />}
+
+      {d && <>
+        {/* ── Compact pulse bar ─────────────────────────────────────── */}
+        {p && <IbPulseBar p={p} />}
+
+        {/* ── Buys & Sales side-by-side ─────────────────────────────── */}
+        <div className="ib-cols">
+          <div className="ib-col">
+            <div className="ib-col__head">
+              <span className="ib-col__title sx-up">Insider buys</span>
+              <span className="ib-col__count">{allBuys.length}</span>
+            </div>
+            {allBuys.slice(0, 8).map(c => (
+              <a key={c.ticker} href={stockPath(c.ticker)} onClick={navClick(stockPath(c.ticker))} className="ib-row">
+                <span className="ib-row__tk">{c.ticker}</span>
+                <span className="ib-row__mid">
+                  <span className="ib-row__co">{c.company}</span>
+                  <span className="ib-row__who">{c.buyers[0].name}{c.n_insiders > 1 ? ` +${c.n_insiders - 1}` : ''}</span>
+                </span>
+                <span className="ib-row__val sx-up">+{money(c.total)}</span>
+                <Icon name="arrow" size={11} className="ib-row__chevron" />
+              </a>
+            ))}
+            {allBuys.length > 8 && (
+              <a href="/data?tab=signals" onClick={navClick('/data?tab=signals')} className="ib-col__more">
+                +{allBuys.length - 8} more <Icon name="arrow" size={11} />
+              </a>
+            )}
+          </div>
+
+          <div className="ib-col">
+            <div className="ib-col__head">
+              <span className="ib-col__title sx-down">Insider sales</span>
+              <span className="ib-col__count">{sells.length}</span>
+            </div>
+            {sells.slice(0, 8).map(r => (
+              <a key={`${r.ticker}:${r.raw}`} href={stockPath(r.ticker)} onClick={navClick(stockPath(r.ticker))} className="ib-row">
+                <span className="ib-row__tk">{r.ticker}</span>
+                <span className="ib-row__mid">
+                  <span className="ib-row__co">{r.company}</span>
+                  <span className="ib-row__who">{r.name}{r.planned ? ' · planned' : ''}</span>
+                </span>
+                <span className="ib-row__val sx-down">−{money(r.value)}</span>
+                <Icon name="arrow" size={11} className="ib-row__chevron" />
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Congress trades ───────────────────────────────────────── */}
+        {d.congress?.length > 0 && (
+          <div className="ib-section">
+            <div className="ib-section__head">
+              <span className="ib-section__title">Congress trades</span>
+              <a href="/congress" onClick={navClick('/congress')} className="sx-link">All Congress trades <Icon name="arrow" size={11} /></a>
+            </div>
+            <div className="ib-congress">
+              {d.congress.slice(0, 4).map(c => (
+                <a key={c.ticker} href={stockPath(c.ticker)} onClick={navClick(stockPath(c.ticker))} className="ib-row">
+                  <span className="ib-row__tk">{c.ticker}</span>
+                  <span className="ib-row__mid">
+                    <span className="ib-row__co">{c.company}</span>
+                    <span className="ib-row__who">{c.buyers[0].name}</span>
+                  </span>
+                  <span className="ib-row__val sx-up">{congressRange(c.buyers[0].value)}</span>
+                  <Icon name="arrow" size={11} className="ib-row__chevron" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── News snippet ─────────────────────────────────────────── */}
+        <NewsRail posts={blog?.posts} limit={4} title="Latest news" />
+
+        {/* ── Quick nav links ──────────────────────────────────────── */}
+        <div className="ib-nav">
+          <a href="/data?tab=signals" onClick={navClick('/data?tab=signals')} className="ib-nav__link">
+            <Icon name="trend" size={14} /><span>Signals</span><Icon name="arrow" size={11} />
+          </a>
+          <a href="/data?tab=trades" onClick={navClick('/data?tab=trades')} className="ib-nav__link">
+            <Icon name="list" size={14} /><span>All trades</span><Icon name="arrow" size={11} />
+          </a>
+          <a href="/blog" onClick={navClick('/blog')} className="ib-nav__link">
+            <Icon name="clock" size={14} /><span>Newswire</span><Icon name="arrow" size={11} />
+          </a>
+          <a href="/congress" onClick={navClick('/congress')} className="ib-nav__link">
+            <Icon name="capitol" size={14} /><span>Congress</span><Icon name="arrow" size={11} />
+          </a>
+        </div>
+      </>}
+    </div>
+  );
+}
+
+// Compact pulse bar for the insider buying page — inline stats with small ring.
+function IbPulseBar({ p }) {
+  const total = (p.buy_n || 0) + (p.sell_n || 0);
+  const buyPct = total ? Math.round((p.buy_n / total) * 100) : 50;
+  const C = 2 * Math.PI * 20;
+  const buyArc = (buyPct / 100) * C;
+  const sellArc = C - buyArc;
+  return (
+    <div className="ib-pulse">
+      <svg className="ib-pulse__ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border)" strokeWidth="4" />
+        <circle cx="24" cy="24" r="20" fill="none" stroke="var(--green-500, #22c55e)" strokeWidth="4"
+          strokeDasharray={`${buyArc} ${sellArc}`} strokeDashoffset={C * 0.25}
+          strokeLinecap="round" transform="rotate(-90 24 24)" />
+        <text x="24" y="27" textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--text)" fontFamily="var(--font-mono)">{buyPct}%</text>
+      </svg>
+      <div className="ib-pulse__stats">
+        <div className="ib-pulse__stat">
+          <span className="ib-pulse__label">Buys</span>
+          <span className="ib-pulse__val sx-up">{money(p.buy_v)}</span>
+          <span className="ib-pulse__n">{plural(p.buy_n, 'filing')}</span>
+        </div>
+        <span className="ib-pulse__sep" aria-hidden="true" />
+        <div className="ib-pulse__stat">
+          <span className="ib-pulse__label">Sales</span>
+          <span className="ib-pulse__val sx-down">{money(p.sell_v)}</span>
+          <span className="ib-pulse__n">{plural(p.sell_n, 'filing')}</span>
+        </div>
+      </div>
     </div>
   );
 }
