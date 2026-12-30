@@ -142,30 +142,34 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
 
       {d && rows.length > 0 && (
         <>
-        <div className="hx-siglist__head" aria-hidden="true">
+        <div className={`hx-siglist__head${locked ? ' hx-siglist__head--pub' : ''}`} aria-hidden="true">
           <span>Stock</span>
-          <span>Signal</span>
+          {!locked && <span>Signal</span>}
           <span>Date</span>
-          <span>Strength</span>
+          {!locked && <span>Strength</span>}
           <span>Amount</span>
           <span></span>
         </div>
-        <ul className={`hx-siglist${loading ? ' sx-dim' : ''}`}>
+        <ul className={`hx-siglist${locked ? ' hx-siglist--pub' : ''}${loading ? ' sx-dim' : ''}`}>
           {rows.map(r => (
             <li key={r.id} className="hx-siglist__row" onClick={e => open(e, r)}>
               <div className="hx-siglist__stock">
                 <StockLink ticker={r.ticker} />
                 <span className="hx-siglist__co">{r.company}</span>
               </div>
-              <div className="hx-siglist__body">
-                <Why r={r} locked={locked} signUp={signUp} />
-              </div>
+              {!locked && (
+                <div className="hx-siglist__body">
+                  <Why r={r} locked={locked} signUp={signUp} />
+                </div>
+              )}
               <div className="hx-siglist__date">
                 <span title={dateRange(r)}>{shortDate(r.end)}</span>
               </div>
-              <div className="hx-siglist__strength">
-                {!locked ? <Strength score={r.score} /> : <span className="sx-muted" title="Sign up to see signal strength">—</span>}
-              </div>
+              {!locked && (
+                <div className="hx-siglist__strength">
+                  <Strength score={r.score} />
+                </div>
+              )}
               <div className="hx-siglist__nums">
                 <span className={`hx-siglist__amt ${side === 'buy' ? 'sx-up' : 'sx-down'}`}>{money(r.total)}</span>
               </div>
@@ -187,7 +191,7 @@ export default function SignalsView({ f, set, signedIn, watchlist, narrow, signU
       )}
       {locked && d && (
         <div className="sx-gate sx-gate--signup hx-siggate">
-          <span className="sx-gate__text"><Icon name="lock" size={13} /> {d.total > all.length ? `${(d.total - all.length).toLocaleString('en-US')} more signals, why` : 'Why'} each one is a signal and how strong it is, with a free account.</span>
+          <span className="sx-gate__text"><Icon name="lock" size={13} /> {d.total > all.length ? `${(d.total - all.length).toLocaleString('en-US')} more signals` : 'All signals'} with signal strength, analysis, and sorting — free with an account.</span>
           <button className="sx-btn sx-btn--accent sx-btn--sm" onClick={signUp}>Create free account</button>
         </div>
       )}
