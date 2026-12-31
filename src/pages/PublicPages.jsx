@@ -676,38 +676,43 @@ export function PublicHome() {
             <a href="#how" className="sx-link" onClick={howLink}>See how it works <Icon name="arrow" size={12} /></a>
           </p>
 
-          <p className="hx-label">Biggest moves this week <span className="hx-label__sub">Executives and members of Congress trading with their own money</span></p>
-          {!buying && !congress ? (
-            <div className="hx-chips"><span className="hx-mv hx-mv--ghost" /><span className="hx-mv hx-mv--ghost" /><span className="hx-mv hx-mv--ghost" /><span className="hx-mv hx-mv--ghost" /></div>
-          ) : (
-            <ScrollRow label="Biggest moves this week" className="hx-movers">
-              {movers.map(m => (
-                <a key={m.ticker} role="listitem" className={`hx-mv hx-mv--${m.side}`} href={stockPath(m.ticker)} onClick={navClick(stockPath(m.ticker))}
-                  aria-label={`${m.ticker}: ${m.kind}, ${m.amt}. ${m.detail}`}>
-                  <span className="hx-mv__main">
-                    <span className="hx-mv__top">
-                      <b className="hx-mv__tk">{m.ticker}</b>
-                      {m.cg && <Icon name="capitol" size={12} className="hx-mv__cg" />}
-                    </span>
-                    <span className="hx-mv__name">{m.company}</span>
-                    <span className={`hx-mv__amt ${m.side === 'up' ? 'sx-up' : 'sx-down'}`}>{m.amt}</span>
-                    <span className="hx-mv__count">{m.count || m.kind}</span>
-                  </span>
-                  <span className="hx-mv__more" aria-hidden="true">
-                    <span className="hx-mv__co">{m.company}</span>
-                    <span className="hx-mv__kind">{m.kind}</span>
-                    <span className="hx-mv__who">{m.detail}</span>
-                    <span className="hx-mv__go">See {m.ticker} <Icon name="arrow" size={11} /></span>
-                  </span>
-                </a>
-              ))}
-              {!movers.length && <span className="sx-muted sx-small">Nothing filed yet this week.</span>}
-            </ScrollRow>
+          {buying?.pulse && (
+            <div className="hx-inline-pulse">
+              <span className="hx-inline-pulse__item"><span className="hx-inline-pulse__val sx-up">{money(buying.pulse.buy_v)}</span> bought</span>
+              <span className="hx-inline-pulse__sep">·</span>
+              <span className="hx-inline-pulse__item"><span className="hx-inline-pulse__val sx-down">{money(buying.pulse.sell_v)}</span> sold</span>
+              <span className="hx-inline-pulse__sub">this week</span>
+            </div>
           )}
+
+          <div className="hx-moverlist">
+            <p className="hx-moverlist__label">Biggest moves this week</p>
+            {!buying && !congress ? (
+              <div className="hx-moverlist__loading"><span /><span /><span /><span /><span /></div>
+            ) : (
+              <ul className="hx-moverlist__rows">
+                {movers.slice(0, 6).map(m => (
+                  <li key={m.ticker}>
+                    <a className="hx-moverlist__row" href={stockPath(m.ticker)} onClick={navClick(stockPath(m.ticker))}>
+                      <span className="hx-moverlist__tk">
+                        {m.ticker}
+                        {m.cg && <Icon name="capitol" size={11} className="hx-moverlist__cg" />}
+                      </span>
+                      <span className="hx-moverlist__co">{m.company}</span>
+                      <span className="hx-moverlist__detail">{m.detail}</span>
+                      <span className={`hx-moverlist__amt ${m.side === 'up' ? 'sx-up' : 'sx-down'}`}>{m.amt}</span>
+                      <Icon name="arrow" size={11} className="hx-moverlist__arrow" />
+                    </a>
+                  </li>
+                ))}
+                {!movers.length && <li className="sx-muted sx-small" style={{ padding: '12px 0' }}>Nothing filed yet this week.</li>}
+              </ul>
+            )}
+            <a className="hx-moverlist__more" href="/insider-buying" onClick={navClick('/insider-buying')}>All insider buying <Icon name="arrow" size={11} /></a>
+          </div>
         </section>
 
         <aside className="hx__rail" aria-label="Latest news">
-          {buying?.pulse && <WeekPulse p={buying.pulse} />}
           {buying?.featured && <TopBuyTile c={buying.featured} />}
           <NewsRail posts={news ? news.posts || [] : null} limit={3} skipSlug={news?.posts?.[0]?.slug} />
         </aside>
