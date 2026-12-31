@@ -13,6 +13,37 @@ import { Card, Segmented, Skeleton, ErrorNote, Gate, useNarrow, RoleTag, Icon, F
 const LIST = { rank: 'ranked', hit: 'by_hit', ret: 'by_return', buys: 'by_buying' };
 const signed = (v, d = 1) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}`;
 
+// Spotlight cards: pick the top person in each category from the data.
+function Spotlights({ data, publicMode, watchlist }) {
+  if (!data) return null;
+  const cards = [
+    { list: data.ranked, label: 'Top track record', stat: r => r.excess != null ? `${signed(r.excess, 0)} pts vs S&P` : null, tone: r => r.excess >= 0 ? 'sx-up' : 'sx-down', icon: 'trophy' },
+    { list: data.by_hit, label: 'Best hit rate', stat: r => r.hit_rate != null ? `${r.hit_rate}% hit rate` : null, tone: () => 'sx-up', icon: 'trend' },
+    { list: data.by_buying, label: 'Biggest buyer', stat: r => money(r.bought), tone: () => 'sx-up', icon: 'star' },
+  ].map(c => ({ ...c, r: c.list?.[0] })).filter(c => c.r && c.stat(c.r));
+  if (!cards.length) return null;
+  return (
+    <div className="lb-spots">
+      {cards.map(c => (
+        <div key={c.label} className="lb-spot">
+          <span className="lb-spot__label"><Icon name={c.icon} size={12} /> {c.label}</span>
+          <div className="lb-spot__who">
+            <InsiderLink raw={c.r.raw} className="lb-spot__name">{c.r.name}</InsiderLink>
+            <RoleTag role={c.r.role} congress={!!c.r.congress} title={c.r.title} />
+          </div>
+          <span className={`lb-spot__stat ${c.tone(c.r)}`}>{c.stat(c.r)}</span>
+          {(c.r.tickers || []).length > 0 && (
+            <span className="lb-spot__tickers">
+              {c.r.tickers.slice(0, 3).map(t => <StockLink key={t} ticker={t} plain className="lb-spot__tk" />)}
+            </span>
+          )}
+          {watchlist && <FollowButton watchlist={watchlist} kind="person" id={c.r.raw} label={c.r.name} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // The number a row is ranked by, so the list always leads with it.
 function headline(r, sort) {
   if (sort === 'hit') return { value: r.hit_rate != null ? `${r.hit_rate}%` : '—', label: 'hit rate', tone: r.hit_rate >= 50 ? 'sx-up' : 'sx-down' };
@@ -68,7 +99,7 @@ export default function LeaderboardPage({ pro, onUpgrade, publicMode = false, wa
   const [years, setYears] = useState(pro ? 2 : 1);
   const [source, setSource] = useState('all');
   const [sort, setSort] = useState('rank');
-  useEffect(() => { document.title = publicMode ? PAGE_TITLES.leaderboard : 'Insider leaderboard · Seli'; }, [publicMode]);
+  useEffect(() => { document.title = publicMode ? PAGE_TITLES.leaderboard : 'Discover insiders · Seli'; }, [publicMode]);
   useEffect(() => { if (!pro && years !== 1) setYears(1); }, [pro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const narrow = useNarrow();
@@ -78,7 +109,9 @@ export default function LeaderboardPage({ pro, onUpgrade, publicMode = false, wa
   useEffect(() => { setShown(PHONE_PAGE); }, [sort, source, years, mine]);
   const { data, error, loading } = useApi(`/${publicMode ? 'public' : 'api'}/leaderboard?years=${years}&source=${source}`);
   const ranked = data ? data[LIST[sort]] || [] : null;
-  const visible = ranked && mine && watchlist ? ranked.filter(r => watchlist.hasInsider(r.raw)) : ranked;
+  const allVisible = ranked && mine && watchlist ? ranked.filter(r => watchlist.hasInsider(r.raw)) : ranked;
+  // Signed-out: show only 5 to tighten the funnel
+  const visible = allVisible && publicMode ? allVisible.slice(0, 5) : allVisible;
   const rules = data?.rules || { min_scored: 3, min_avg_buy: 25000 };
   const total = data?.total ?? 0;
 
@@ -86,10 +119,14 @@ export default function LeaderboardPage({ pro, onUpgrade, publicMode = false, wa
     <div className="sx-page">
       <header className="sx-head sx-head--page">
         <div className="sx-head__main">
-          <h1 className="sx-head__title">Insider leaderboard</h1>
-          <p className="sx-head__desc">People whose open-market buys have done best since they made them. Every number shows how many buys it's based on.</p>
+          <h1 className="sx-head__title">Discover insiders</h1>
+          <p className="sx-head__desc">Find the executives and members of Congress whose trades have performed best. Explore by track record, hit rate, or total buying.</p>
         </div>
       </header>
+
+      <Spotlights data={data} publicMode={publicMode} watchlist={watchlist} />
+
+      <p className="lb-rank-label">Rankings</p>
       <div className="sx-toolbar">
         <Segmented size="sm" value={sort} onChange={setSort} options={[
           { value: 'rank', label: 'Track record' }, { value: 'hit', label: 'Hit rate' }, { value: 'ret', label: 'Avg return' }, { value: 'buys', label: 'Most buying' },
@@ -174,7 +211,7 @@ export default function LeaderboardPage({ pro, onUpgrade, publicMode = false, wa
           </div>
         )}
         {!pro && data && !mine && total > visible.length && (
-          <Gate onUpgrade={onUpgrade} feature="insider_detail">Showing the top {visible.length} of {total}. Every insider page stays open on the free plan; Pro unlocks the full ranking and longer windows.</Gate>
+          <Gate onUpgrade={onUpgrade} feature="insider_detail">{publicMode ? `Showing the top ${visible.length} of ${total}. Create a free account to see more insiders and their track records.` : `Showing the top ${visible.length} of ${total}. Pro unlocks the full ranking and longer windows.`}</Gate>
         )}
       </Card>
       <p className="sx-note sx-note--center">

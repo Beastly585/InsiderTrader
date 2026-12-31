@@ -277,7 +277,7 @@ export const PAGE_TITLES = {
   home: 'Seli: Insider Trading & Congress Stock Tracker',
   congress: 'Congress Stock Trades Tracker | Seli',
   insiderBuying: 'Insider Buying This Week | Seli',
-  leaderboard: 'Best Insider Traders Leaderboard | Seli',
+  leaderboard: 'Discover Top Insider Traders | Seli',
   stocks: 'Insider Trading by Stock: A to Z | Seli',
 };
 // Longest piece of `name` (cut at a word) that keeps `pre + name + post` within the limit.

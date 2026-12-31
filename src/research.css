@@ -628,6 +628,28 @@ body.drawer-open .sx-nav { z-index: 94; }
   .sx-toolbar:has(.sx-seg) { gap: 8px; }
 }
 
+/* ── Leaderboard discovery: spotlights + ranking label ──────────────────── */
+.lb-spots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.lb-spot { padding: 16px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.lb-spot__label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+.lb-spot__who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lb-spot__name { font-size: 15px; font-weight: 700; color: var(--text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-spot__name:hover { color: var(--accent-strong); }
+.lb-spot__stat { font: 700 20px var(--font-mono, monospace); }
+.lb-spot__tickers { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.lb-spot__tk { font: 600 12px var(--font-mono, monospace); color: var(--accent); text-decoration: none; }
+.lb-spot__tk:hover { color: var(--text); }
+.lb-rank-label { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+
+@media (max-width: 740px) {
+  .lb-spots { grid-template-columns: 1fr; gap: 8px; }
+  .lb-spot { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; }
+  .lb-spot__label { flex: none; }
+  .lb-spot__who { flex: 1; min-width: 0; }
+  .lb-spot__stat { font-size: 16px; margin-left: auto; }
+  .lb-spot__tickers { display: none; }
+}
+
 /* Data page: same header as the other pages, one summary line instead of tiles. */
 .ws-data-head { margin-bottom: 14px; }
 .ws-summary { margin: 0; padding: 9px 16px; font-size: 13px; color: var(--text-2); border-bottom: 0.5px solid var(--border); }
