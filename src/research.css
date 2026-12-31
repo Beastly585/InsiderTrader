@@ -629,25 +629,25 @@ body.drawer-open .sx-nav { z-index: 94; }
 }
 
 /* ── Leaderboard discovery: spotlights + ranking label ──────────────────── */
-.lb-spots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
-.lb-spot { padding: 16px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
-.lb-spot__label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
-.lb-spot__who { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.lb-spot__name { font-size: 15px; font-weight: 700; color: var(--text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lb-spot__name:hover { color: var(--accent-strong); }
-.lb-spot__stat { font: 700 20px var(--font-mono, monospace); }
-.lb-spot__tickers { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
-.lb-spot__tk { font: 600 12px var(--font-mono, monospace); color: var(--accent); text-decoration: none; }
-.lb-spot__tk:hover { color: var(--text); }
+.lb-spots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+.lb-spot { padding: 16px 18px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--surface); display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); transition: border-color .15s, background .15s; }
+.lb-spot:hover { border-color: var(--accent); background: var(--surface-2); text-decoration: none; color: var(--text); }
+.lb-spot__label { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.lb-spot__stat { font: 700 26px var(--font-mono, monospace); line-height: 1.1; }
+.lb-spot__sub { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+.lb-spot__who { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; padding-top: 8px; border-top: 0.5px solid var(--border); }
+.lb-spot__name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-spot:hover .lb-spot__name { color: var(--accent-strong); }
+.lb-spot__tk { font: 600 11px var(--font-mono, monospace); color: var(--accent); padding: 1px 5px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .lb-rank-label { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
 
 @media (max-width: 740px) {
   .lb-spots { grid-template-columns: 1fr; gap: 8px; }
-  .lb-spot { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; }
-  .lb-spot__label { flex: none; }
-  .lb-spot__who { flex: 1; min-width: 0; }
-  .lb-spot__stat { font-size: 16px; margin-left: auto; }
-  .lb-spot__tickers { display: none; }
+  .lb-spot { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 12px 14px; }
+  .lb-spot__label { flex-basis: 100%; margin-bottom: 0; }
+  .lb-spot__stat { font-size: 20px; }
+  .lb-spot__sub { margin-bottom: 0; }
+  .lb-spot__who { border-top: none; padding-top: 0; flex-basis: 100%; }
 }
 
 /* ── Congress page pulse summary ────────────────────────────────────────── */

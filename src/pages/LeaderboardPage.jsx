@@ -17,28 +17,24 @@ const signed = (v, d = 1) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}`;
 function Spotlights({ data, publicMode, watchlist }) {
   if (!data) return null;
   const cards = [
-    { list: data.ranked, label: 'Top track record', stat: r => r.excess != null ? `${signed(r.excess, 0)} pts vs S&P` : null, tone: r => r.excess >= 0 ? 'sx-up' : 'sx-down', icon: 'trophy' },
-    { list: data.by_hit, label: 'Best hit rate', stat: r => r.hit_rate != null ? `${r.hit_rate}% hit rate` : null, tone: () => 'sx-up', icon: 'trend' },
-    { list: data.by_buying, label: 'Biggest buyer', stat: r => money(r.bought), tone: () => 'sx-up', icon: 'star' },
+    { list: data.ranked, label: 'Top track record', stat: r => r.excess != null ? `${signed(r.excess, 0)} pts` : null, sub: r => `vs S&P 500 · ${plural(r.om_buys || 0, 'buy')}`, tone: r => r.excess >= 0 ? 'sx-up' : 'sx-down', icon: 'trophy' },
+    { list: data.by_hit, label: 'Best hit rate', stat: r => r.hit_rate != null ? `${r.hit_rate}%` : null, sub: r => `hit rate · ${r.priced || 0} scored`, tone: () => 'sx-up', icon: 'trend' },
+    { list: data.by_buying, label: 'Biggest buyer', stat: r => money(r.bought), sub: r => `${plural(r.om_buys || 0, 'buy')}${r.hit_rate != null ? ` · ${r.hit_rate}% hit` : ''}`, tone: () => 'sx-up', icon: 'star' },
   ].map(c => ({ ...c, r: c.list?.[0] })).filter(c => c.r && c.stat(c.r));
   if (!cards.length) return null;
   return (
     <div className="lb-spots">
       {cards.map(c => (
-        <div key={c.label} className="lb-spot">
+        <InsiderLink key={c.label} raw={c.r.raw} className="lb-spot">
           <span className="lb-spot__label"><Icon name={c.icon} size={12} /> {c.label}</span>
-          <div className="lb-spot__who">
-            <InsiderLink raw={c.r.raw} className="lb-spot__name">{c.r.name}</InsiderLink>
-            <RoleTag role={c.r.role} congress={!!c.r.congress} title={c.r.title} />
-          </div>
           <span className={`lb-spot__stat ${c.tone(c.r)}`}>{c.stat(c.r)}</span>
-          {(c.r.tickers || []).length > 0 && (
-            <span className="lb-spot__tickers">
-              {c.r.tickers.slice(0, 3).map(t => <StockLink key={t} ticker={t} plain className="lb-spot__tk" />)}
-            </span>
-          )}
-          {watchlist && <FollowButton watchlist={watchlist} kind="person" id={c.r.raw} label={c.r.name} />}
-        </div>
+          <span className="lb-spot__sub">{c.sub(c.r)}</span>
+          <span className="lb-spot__who">
+            <span className="lb-spot__name">{c.r.name}</span>
+            <RoleTag role={c.r.role} congress={!!c.r.congress} title={c.r.title} />
+            {(c.r.tickers || []).slice(0, 2).map(t => <span key={t} className="lb-spot__tk">{t}</span>)}
+          </span>
+        </InsiderLink>
       ))}
     </div>
   );

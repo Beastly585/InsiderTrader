@@ -689,17 +689,17 @@ export function PublicHome() {
             <a href="#how" className="sx-link" onClick={howLink}>See how it works <Icon name="arrow" size={12} /></a>
           </p>
 
-          {buying?.pulse && (
-            <div className="hx-inline-pulse">
-              <span className="hx-inline-pulse__item"><span className="hx-inline-pulse__val sx-up">{money(buying.pulse.buy_v)}</span> bought</span>
-              <span className="hx-inline-pulse__sep">·</span>
-              <span className="hx-inline-pulse__item"><span className="hx-inline-pulse__val sx-down">{money(buying.pulse.sell_v)}</span> sold</span>
-              <span className="hx-inline-pulse__sub">this week</span>
-            </div>
-          )}
-
           <div className="hx-moverlist">
-            <p className="hx-moverlist__label">Biggest moves this week</p>
+            <div className="hx-moverlist__head">
+              <p className="hx-moverlist__label">Biggest moves this week</p>
+              {buying?.pulse && (
+                <span className="hx-moverlist__pulse">
+                  <span className="sx-up">{money(buying.pulse.buy_v)}</span> bought
+                  <span className="hx-moverlist__psep">·</span>
+                  <span className="sx-down">{money(buying.pulse.sell_v)}</span> sold
+                </span>
+              )}
+            </div>
             {!buying && !congress ? (
               <div className="hx-moverlist__loading"><span /><span /><span /><span /><span /></div>
             ) : (
