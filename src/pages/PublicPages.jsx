@@ -160,6 +160,9 @@ export function CongressPage() {
   useEffect(() => { document.title = PAGE_TITLES.congress; }, []);
   const members = d?.members || [];
   const shownMembers = showAll ? members : members.slice(0, 24);
+  const totalTrades = members.reduce((s, m) => s + (m.n || 0), 0);
+  const totalBuys = members.reduce((s, m) => s + (m.buys || 0), 0);
+  const totalSells = members.reduce((s, m) => s + (m.sells || 0), 0);
   return (
     <div className="sx-page">
       <header className="sx-head sx-head--page">
@@ -168,6 +171,16 @@ export function CongressPage() {
           <p className="sx-head__desc">Members of Congress have to disclose their stock trades under the STOCK Act, usually within 45 days. Amounts are reported as ranges.</p>
         </div>
       </header>
+      {d && members.length > 0 && (
+        <div className="cg-pulse">
+          <span className="cg-pulse__item"><b>{members.length}</b> members traded</span>
+          <span className="cg-pulse__sep">·</span>
+          <span className="cg-pulse__item"><b>{totalBuys}</b> buys</span>
+          <span className="cg-pulse__sep">·</span>
+          <span className="cg-pulse__item"><b>{totalSells}</b> sells</span>
+          <span className="cg-pulse__sub">last 12 months</span>
+        </div>
+      )}
       {error && !d && <ErrorNote message={error} onRetry={reload} />}
       {!d && !error && <><Card><Skeleton lines={6} /></Card><Card><Skeleton lines={4} /></Card></>}
       {d && (

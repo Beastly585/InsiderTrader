@@ -650,6 +650,16 @@ body.drawer-open .sx-nav { z-index: 94; }
   .lb-spot__tickers { display: none; }
 }
 
+/* ── Congress page pulse summary ────────────────────────────────────────── */
+.cg-pulse { display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px; padding: 12px 16px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--surface); font-size: 14px; color: var(--text-2); }
+.cg-pulse__item b { font: 700 16px var(--font-mono, monospace); color: var(--text); margin-right: 3px; }
+.cg-pulse__sep { color: var(--text-3); }
+.cg-pulse__sub { font-size: 12px; color: var(--text-3); margin-left: auto; }
+@media (max-width: 540px) {
+  .cg-pulse { flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; }
+  .cg-pulse__sub { flex-basis: 100%; margin-left: 0; }
+}
+
 /* Data page: same header as the other pages, one summary line instead of tiles. */
 .ws-data-head { margin-bottom: 14px; }
 .ws-summary { margin: 0; padding: 9px 16px; font-size: 13px; color: var(--text-2); border-bottom: 0.5px solid var(--border); }
